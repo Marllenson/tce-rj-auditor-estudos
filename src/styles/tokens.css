@@ -1,0 +1,102 @@
+/* Design Tokens — Editorial Institutional Precision (Rio Navy + Warm Ivory + Emerald Teal) */
+
+:root {
+  /* Fonts */
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Light Theme Surfaces */
+  --bg-page: hsl(40, 22%, 96.5%);
+  --bg-surface: hsl(0, 0%, 100%);
+  --bg-surface-subtle: hsl(40, 18%, 94%);
+  --bg-sidebar: hsl(216, 48%, 13%);
+  --bg-sidebar-hover: hsl(216, 42%, 19%);
+  --bg-sidebar-active: hsl(174, 65%, 28%);
+
+  /* Borders */
+  --border-subtle: hsl(38, 16%, 88%);
+  --border-strong: hsl(38, 14%, 78%);
+  --border-focus: hsl(174, 72%, 28%);
+
+  /* Text */
+  --text-primary: hsl(216, 52%, 14%);
+  --text-secondary: hsl(215, 18%, 38%);
+  --text-muted: hsl(215, 13%, 52%);
+  --text-inverse: hsl(40, 20%, 97%);
+  --text-sidebar: hsl(214, 24%, 82%);
+  --text-sidebar-muted: hsl(214, 16%, 58%);
+
+  /* Brand & Semantic Accents */
+  --brand-navy: hsl(216, 60%, 16%);
+  --brand-navy-hover: hsl(216, 56%, 22%);
+  --accent-teal: hsl(174, 75%, 27%);
+  --accent-teal-hover: hsl(174, 75%, 22%);
+  --accent-teal-soft: hsl(174, 48%, 93%);
+  --accent-amber: hsl(32, 88%, 38%);
+  --accent-amber-soft: hsl(38, 92%, 93%);
+  --accent-danger: hsl(0, 72%, 46%);
+  --accent-danger-soft: hsl(0, 78%, 95%);
+  --accent-blue: hsl(213, 72%, 42%);
+  --accent-blue-soft: hsl(213, 85%, 94%);
+
+  /* Elevation & Texture */
+  --shadow-xs: 0 1px 2px rgba(16, 35, 63, 0.04);
+  --shadow-sm: 0 2px 6px rgba(16, 35, 63, 0.05), 0 1px 2px rgba(16, 35, 63, 0.04);
+  --shadow-md: 0 8px 24px rgba(16, 35, 63, 0.08), 0 2px 6px rgba(16, 35, 63, 0.04);
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-full: 999px;
+
+  /* Spacing */
+  --sidebar-width: 260px;
+
+  /* Heatmap levels */
+  --heat-0: hsl(38, 16%, 91%);
+  --heat-1: hsl(174, 42%, 80%);
+  --heat-2: hsl(174, 52%, 60%);
+  --heat-3: hsl(174, 65%, 40%);
+  --heat-4: hsl(174, 78%, 26%);
+}
+
+[data-theme='dark'] {
+  --bg-page: hsl(215, 34%, 9%);
+  --bg-surface: hsl(215, 29%, 13%);
+  --bg-surface-subtle: hsl(215, 26%, 17%);
+  --bg-sidebar: hsl(216, 40%, 7.5%);
+  --bg-sidebar-hover: hsl(216, 32%, 14%);
+  --bg-sidebar-active: hsl(174, 60%, 30%);
+
+  --border-subtle: hsl(215, 22%, 21%);
+  --border-strong: hsl(215, 20%, 30%);
+  --border-focus: hsl(174, 65%, 45%);
+
+  --text-primary: hsl(210, 22%, 94%);
+  --text-secondary: hsl(213, 16%, 72%);
+  --text-muted: hsl(213, 13%, 55%);
+  --text-inverse: hsl(216, 48%, 10%);
+
+  --brand-navy: hsl(174, 62%, 40%);
+  --brand-navy-hover: hsl(174, 62%, 46%);
+  --accent-teal: hsl(174, 62%, 44%);
+  --accent-teal-hover: hsl(174, 62%, 50%);
+  --accent-teal-soft: hsla(174, 62%, 42%, 0.16);
+  --accent-amber: hsl(36, 90%, 56%);
+  --accent-amber-soft: hsla(36, 90%, 56%, 0.15);
+  --accent-danger: hsl(0, 76%, 62%);
+  --accent-danger-soft: hsla(0, 76%, 62%, 0.16);
+  --accent-blue: hsl(210, 82%, 64%);
+  --accent-blue-soft: hsla(210, 82%, 64%, 0.16);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.32);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+
+  --heat-0: hsl(215, 24%, 18%);
+  --heat-1: hsl(174, 42%, 25%);
+  --heat-2: hsl(174, 52%, 34%);
+  --heat-3: hsl(174, 62%, 44%);
+  --heat-4: hsl(174, 72%, 54%);
+}
