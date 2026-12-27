@@ -1,15 +1,19 @@
 {
   "name": "tce-rj-auditor-estudos",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Controle de horas de estudo, edital verticalizado e radar de notícias para o concurso TCE-RJ (Auditor de Controle Externo - Ciências Contábeis)",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
   },
   "devDependencies": {
+    "firebase": "^12.0.0",
     "vite": "^8.4.5"
   }
 }

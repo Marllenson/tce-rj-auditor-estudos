@@ -324,12 +324,16 @@ export function renderOverviewView(container, { onNavigate, showToast }) {
   `;
 
   // Event listeners
-  container.querySelector('#btn-load-sample')?.addEventListener('click', () => {
-    store.loadSampleData();
-    showToast('Dados de exemplo carregados! Você pode zerar tudo em Estatísticas.');
+  container.querySelector('#btn-load-sample')?.addEventListener('click', async () => {
+    try {
+      const ok = await store.loadSampleData();
+      if (ok) showToast('Dados de exemplo salvos na sua conta! Você pode limpar tudo em Estatísticas.');
+    } catch {
+      showToast('Erro ao carregar dados de exemplo.');
+    }
   });
 
-  container.querySelector('#btn-edit-daily-goal')?.addEventListener('click', () => {
+  container.querySelector('#btn-edit-daily-goal')?.addEventListener('click', async () => {
     const currentHours = (state.dailyGoalMinutes / 60).toFixed(1);
     const input = window.prompt('Qual sua meta diária de estudo (em horas)? Ex.: 3, 4 ou 4.5', currentHours);
     if (input === null) return;
@@ -338,8 +342,12 @@ export function renderOverviewView(container, { onNavigate, showToast }) {
       showToast('Informe um valor entre 0,5h e 12h.');
       return;
     }
-    store.setDailyGoalMinutes(Math.round(parsed * 60));
-    showToast(`Meta diária atualizada para ${formatMinutesToHours(Math.round(parsed * 60))}.`);
+    try {
+      const ok = await store.setDailyGoalMinutes(Math.round(parsed * 60));
+      if (ok) showToast(`Meta diária atualizada para ${formatMinutesToHours(Math.round(parsed * 60))}.`);
+    } catch {
+      showToast('Não foi possível salvar a meta diária.');
+    }
   });
 
   container.querySelectorAll('[data-timer-mode]').forEach((btn) => {
@@ -387,7 +395,7 @@ export function renderOverviewView(container, { onNavigate, showToast }) {
     timerEngine.setContext({ topic: e.target.value });
   });
 
-  container.querySelector('#manual-session-form')?.addEventListener('submit', (e) => {
+  container.querySelector('#manual-session-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const s = timerEngine.getSnapshot();
     const mins = Number(container.querySelector('#manual-minutes').value);
@@ -396,17 +404,21 @@ export function renderOverviewView(container, { onNavigate, showToast }) {
     const qCorrect = Number(container.querySelector('#manual-q-correct').value || 0);
     const notes = container.querySelector('#manual-notes').value;
 
-    store.addSession({
-      subjectId: s.subjectId,
-      topic: s.topic,
-      durationMinutes: mins,
-      studyType: s.studyType,
-      questionsTotal: qTotal,
-      questionsCorrect: qCorrect,
-      notes,
-      date,
-    });
-    showToast(`Sessão de ${formatMinutesToHours(mins)} registrada com sucesso!`);
+    try {
+      const saved = await store.addSession({
+        subjectId: s.subjectId,
+        topic: s.topic,
+        durationMinutes: mins,
+        studyType: s.studyType,
+        questionsTotal: qTotal,
+        questionsCorrect: qCorrect,
+        notes,
+        date,
+      });
+      if (saved) showToast(`Sessão de ${formatMinutesToHours(mins)} registrada com sucesso!`);
+    } catch {
+      showToast('Erro ao registrar sessão.');
+    }
   });
 
   container.querySelector('#btn-goto-news')?.addEventListener('click', () => onNavigate('news'));
@@ -485,25 +497,31 @@ function openFinishSessionModal(defaultMinutes, snap, showToast) {
   });
   backdrop.querySelector('#fin-cancel').addEventListener('click', close);
 
-  backdrop.querySelector('#finish-session-form').addEventListener('submit', (e) => {
+  backdrop.querySelector('#finish-session-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const mins = Number(backdrop.querySelector('#fin-mins').value);
     const qTotal = Number(backdrop.querySelector('#fin-q-total').value || 0);
     const qCorrect = Number(backdrop.querySelector('#fin-q-correct').value || 0);
     const notes = backdrop.querySelector('#fin-notes').value;
 
-    store.addSession({
-      subjectId: snap.subjectId,
-      topic: snap.topic,
-      durationMinutes: mins,
-      studyType: snap.studyType,
-      questionsTotal: qTotal,
-      questionsCorrect: qCorrect,
-      notes,
-      date: getTodayISO(),
-    });
-    timerEngine.reset();
-    close();
-    showToast(`Sessão de ${formatMinutesToHours(mins)} salva em ${sub?.shortName || 'Matéria'}!`);
+    try {
+      const saved = await store.addSession({
+        subjectId: snap.subjectId,
+        topic: snap.topic,
+        durationMinutes: mins,
+        studyType: snap.studyType,
+        questionsTotal: qTotal,
+        questionsCorrect: qCorrect,
+        notes,
+        date: getTodayISO(),
+      });
+      if (saved) {
+        timerEngine.reset();
+        close();
+        showToast(`Sessão de ${formatMinutesToHours(mins)} salva em ${sub?.shortName || 'Matéria'}!`);
+      }
+    } catch {
+      showToast('Erro ao salvar sessão.');
+    }
   });
 }

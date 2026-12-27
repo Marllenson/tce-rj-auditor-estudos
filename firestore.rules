@@ -1,0 +1,213 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - Collection userConfigs (ID: {userId} == request.auth.uid) -> fields:
+//     ownerId: string (required, immutable, == userId, size <= 128),
+//     dailyGoalMinutes: int (required, 30..720),
+//     theme: string (required, 'light' | 'dark'),
+//     completedTopics: list (required, size <= 500),
+//     bookmarkedNews: list (required, size <= 200),
+//     updatedAt: string (required, size 1..64)
+// - Collection studySubjects (ID: {subjectId}) -> fields:
+//     ownerId: string (required, immutable, size <= 128),
+//     slug: string (required, size 1..80),
+//     name: string (required, size 1..120),
+//     shortName: string (required, size 1..40),
+//     group: string (required, 'especificos' | 'basicos'),
+//     color: string (required, hex #RRGGBB),
+//     weeklyGoalHours: number (required, 0.5..40),
+//     weight: string (required, 'Alta' | 'Média' | 'Baixa'),
+//     topics: list (required, size <= 60),
+//     order: int (required, 0..200),
+//     createdAt: string (required, immutable, size 1..64)
+// - Collection studySessions (ID: {sessionId}) -> fields:
+//     ownerId: string (required, immutable, size <= 128),
+//     subjectId: string (required, size 1..100),
+//     topic: string (required, size <= 240),
+//     durationMinutes: int (required, 1..720),
+//     studyType: string (required, 'teoria' | 'questoes' | 'revisao' | 'lei_seca' | 'discursiva'),
+//     questionsTotal: int (required, 0..1000),
+//     questionsCorrect: int (required, 0..questionsTotal),
+//     notes: string (required, size <= 1000),
+//     date: string (required, YYYY-MM-DD),
+//     createdAt: string (required, immutable, size 1..64)
+// - Collection newsClippings (ID: {clippingId}) -> fields:
+//     ownerId: string (required, immutable, size <= 128),
+//     title: string (required, size 1..220),
+//     source: string (required, size 1..80),
+//     category: string (required, 'Oficial' | 'Banca' | 'Edital' | 'Carreira'),
+//     url: string (required, empty or http(s) URL, size <= 500),
+//     summary: string (required, size <= 800),
+//     date: string (required, YYYY-MM-DD),
+//     createdAt: string (required, immutable, size 1..64)
+//
+// Access Matrix:
+// - userConfigs/{userId}: get/create/update/delete: owner only (request.auth.uid == userId); list: denied
+// - studySubjects/{subjectId}: get/list/create/update/delete: owner only (resource.data.ownerId == request.auth.uid); update locks ownerId, createdAt
+// - studySessions/{sessionId}: get/list/create/update/delete: owner only (resource.data.ownerId == request.auth.uid); update locks ownerId, createdAt
+// - newsClippings/{clippingId}: get/list/create/update/delete: owner only (resource.data.ownerId == request.auth.uid); update locks ownerId, createdAt
+// - All other paths: denied by default
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isResourceOwner() {
+      return isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isIsoDate(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isOptionalHttpUrl(val) {
+      return val is string
+        && val.size() <= 500
+        && (val == '' || val.matches('^https://.*') || val.matches('^http://.*'));
+    }
+
+    function isValidUserConfig(data) {
+      return data.keys().hasAll([
+          'ownerId', 'dailyGoalMinutes', 'theme', 'completedTopics', 'bookmarkedNews', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'dailyGoalMinutes', 'theme', 'completedTopics', 'bookmarkedNews', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.dailyGoalMinutes is int && data.dailyGoalMinutes >= 30 && data.dailyGoalMinutes <= 720
+        && data.theme is string && (data.theme == 'light' || data.theme == 'dark')
+        && data.completedTopics is list && data.completedTopics.size() <= 500
+        && data.bookmarkedNews is list && data.bookmarkedNews.size() <= 200
+        && data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 64;
+    }
+
+    function isValidStudySubject(data) {
+      return data.keys().hasAll([
+          'ownerId', 'slug', 'name', 'shortName', 'group', 'color',
+          'weeklyGoalHours', 'weight', 'topics', 'order', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'slug', 'name', 'shortName', 'group', 'color',
+          'weeklyGoalHours', 'weight', 'topics', 'order', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 80
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.shortName is string && data.shortName.size() >= 1 && data.shortName.size() <= 40
+        && data.group is string && (data.group == 'especificos' || data.group == 'basicos')
+        && data.color is string && data.color.size() == 7 && data.color.matches('^#[0-9a-fA-F]{6}$')
+        && data.weeklyGoalHours is number && data.weeklyGoalHours >= 0.5 && data.weeklyGoalHours <= 40
+        && data.weight is string && (data.weight == 'Alta' || data.weight == 'Média' || data.weight == 'Baixa')
+        && data.topics is list && data.topics.size() <= 60
+        && data.order is int && data.order >= 0 && data.order <= 200
+        && data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 64;
+    }
+
+    function isValidStudySession(data) {
+      return data.keys().hasAll([
+          'ownerId', 'subjectId', 'topic', 'durationMinutes', 'studyType',
+          'questionsTotal', 'questionsCorrect', 'notes', 'date', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'subjectId', 'topic', 'durationMinutes', 'studyType',
+          'questionsTotal', 'questionsCorrect', 'notes', 'date', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 100
+        && data.topic is string && data.topic.size() <= 240
+        && data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 720
+        && data.studyType is string && (
+          data.studyType == 'teoria'
+          || data.studyType == 'questoes'
+          || data.studyType == 'revisao'
+          || data.studyType == 'lei_seca'
+          || data.studyType == 'discursiva'
+        )
+        && data.questionsTotal is int && data.questionsTotal >= 0 && data.questionsTotal <= 1000
+        && data.questionsCorrect is int && data.questionsCorrect >= 0 && data.questionsCorrect <= data.questionsTotal
+        && data.notes is string && data.notes.size() <= 1000
+        && isIsoDate(data.date)
+        && data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 64;
+    }
+
+    function isValidNewsClipping(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'source', 'category', 'url', 'summary', 'date', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'source', 'category', 'url', 'summary', 'date', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 220
+        && data.source is string && data.source.size() >= 1 && data.source.size() <= 80
+        && data.category is string && (
+          data.category == 'Oficial'
+          || data.category == 'Banca'
+          || data.category == 'Edital'
+          || data.category == 'Carreira'
+        )
+        && isOptionalHttpUrl(data.url)
+        && data.summary is string && data.summary.size() <= 800
+        && isIsoDate(data.date)
+        && data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 64;
+    }
+
+    match /userConfigs/{userId} {
+      allow get, delete: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && request.resource.data.ownerId == userId
+        && isValidUserConfig(request.resource.data);
+      allow update: if isOwner(userId)
+        && isValidUserConfig(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId']);
+    }
+
+    match /studySubjects/{subjectId} {
+      allow get, list: if isResourceOwner();
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidStudySubject(request.resource.data);
+      allow update: if isResourceOwner()
+        && isValidStudySubject(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt']);
+      allow delete: if isResourceOwner();
+    }
+
+    match /studySessions/{sessionId} {
+      allow get, list: if isResourceOwner();
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidStudySession(request.resource.data);
+      allow update: if isResourceOwner()
+        && isValidStudySession(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt']);
+      allow delete: if isResourceOwner();
+    }
+
+    match /newsClippings/{clippingId} {
+      allow get, list: if isResourceOwner();
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidNewsClipping(request.resource.data);
+      allow update: if isResourceOwner()
+        && isValidNewsClipping(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt']);
+      allow delete: if isResourceOwner();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

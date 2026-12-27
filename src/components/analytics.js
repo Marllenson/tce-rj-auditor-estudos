@@ -193,7 +193,7 @@ export function renderAnalyticsView(container, { showToast }) {
         </div>
 
         <div style="border-top:1px solid var(--border-subtle);padding-top:14px;">
-          <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Backup &amp; Dados Locais</div>
+          <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Backup &amp; Gestão de Dados</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn btn-secondary btn-sm" id="btn-export-json">Exportar JSON</button>
             <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
@@ -290,10 +290,14 @@ export function renderAnalyticsView(container, { showToast }) {
   });
 
   container.querySelectorAll('[data-delete-session]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       if (!window.confirm('Excluir esta sessão do histórico?')) return;
-      store.deleteSession(btn.dataset.deleteSession);
-      showToast('Sessão removida do histórico.');
+      try {
+        const ok = await store.deleteSession(btn.dataset.deleteSession);
+        if (ok) showToast('Sessão removida do histórico.');
+      } catch {
+        showToast('Erro ao remover sessão.');
+      }
     });
   });
 
@@ -312,10 +316,10 @@ export function renderAnalyticsView(container, { showToast }) {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       try {
-        store.importBackupJSON(String(reader.result));
-        showToast('Backup importado com sucesso!');
+        const ok = await store.importBackupJSON(String(reader.result));
+        if (ok) showToast('Backup importado com sucesso!');
       } catch (err) {
         showToast(err.message || 'Erro ao importar backup.');
       }
@@ -323,12 +327,16 @@ export function renderAnalyticsView(container, { showToast }) {
     reader.readAsText(file);
   });
 
-  container.querySelector('#btn-reset-all')?.addEventListener('click', () => {
-    if (!window.confirm('Tem certeza? Isso apagará todas as sessões e marcações do edital salvas neste navegador.')) {
+  container.querySelector('#btn-reset-all')?.addEventListener('click', async () => {
+    if (!window.confirm('Tem certeza? Isso apagará todas as sessões, notas e marcações do edital da sua conta.')) {
       return;
     }
-    store.resetAllData();
-    showToast('Dados limpos e restaurados para o edital padrão.');
+    try {
+      const ok = await store.resetAllData();
+      if (ok) showToast('Dados limpos com sucesso.');
+    } catch {
+      showToast('Erro ao limpar dados.');
+    }
   });
 }
 

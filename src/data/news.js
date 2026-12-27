@@ -169,10 +169,22 @@ export const CURATED_NEWS = [
 ];
 
 /**
- * Busca notícias recentes ao vivo sobre o concurso TCE-RJ via Google News RSS + rss2json.
- * Retorna array padronizado de itens ou lança erro amigável para fallback offline.
+ * Busca notícias recentes ao vivo sobre o concurso TCE-RJ via proxy interno /api/news
+ * com fallback para rss2json em ambiente puramente estático.
  */
 export async function fetchLiveTceNews() {
+  try {
+    const localRes = await fetch('/api/news');
+    if (localRes.ok) {
+      const payload = await localRes.json();
+      if (Array.isArray(payload.items) && payload.items.length > 0) {
+        return payload.items;
+      }
+    }
+  } catch {
+    // Fallback below
+  }
+
   const rssUrl = encodeURIComponent(
     'https://news.google.com/rss/search?q=concurso+TCE-RJ+auditor&hl=pt-BR&gl=BR&ceid=BR:pt-419'
   );

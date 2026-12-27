@@ -279,8 +279,12 @@ export function renderNewsView(container, { showToast }) {
 
   // Bookmark
   container.querySelectorAll('[data-bookmark-news]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      store.toggleBookmarkNews(btn.dataset.bookmarkNews);
+    btn.addEventListener('click', async () => {
+      try {
+        await store.toggleBookmarkNews(btn.dataset.bookmarkNews);
+      } catch {
+        showToast('Erro ao salvar favorito.');
+      }
     });
   });
 
@@ -293,23 +297,31 @@ export function renderNewsView(container, { showToast }) {
 
   // Delete custom note
   container.querySelectorAll('[data-delete-custom-news]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      store.deleteCustomNews(btn.dataset.deleteCustomNews);
-      showToast('Nota removida do radar.');
+    btn.addEventListener('click', async () => {
+      try {
+        const ok = await store.deleteCustomNews(btn.dataset.deleteCustomNews);
+        if (ok) showToast('Nota removida do radar.');
+      } catch {
+        showToast('Erro ao remover nota.');
+      }
     });
   });
 
   // Add custom news
-  container.querySelector('#custom-news-form')?.addEventListener('submit', (e) => {
+  container.querySelector('#custom-news-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    store.addCustomNews({
-      title: container.querySelector('#cn-title').value,
-      source: container.querySelector('#cn-source').value,
-      category: container.querySelector('#cn-category').value,
-      url: container.querySelector('#cn-url').value,
-      summary: container.querySelector('#cn-summary').value,
-      date: getTodayISO(),
-    });
-    showToast('Item adicionado ao seu Radar TCE-RJ!');
+    try {
+      const saved = await store.addCustomNews({
+        title: container.querySelector('#cn-title').value,
+        source: container.querySelector('#cn-source').value,
+        category: container.querySelector('#cn-category').value,
+        url: container.querySelector('#cn-url').value,
+        summary: container.querySelector('#cn-summary').value,
+        date: getTodayISO(),
+      });
+      if (saved) showToast('Item adicionado ao seu Radar TCE-RJ!');
+    } catch {
+      showToast('Erro ao salvar nota no radar.');
+    }
   });
 }

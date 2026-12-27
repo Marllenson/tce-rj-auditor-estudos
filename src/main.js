@@ -1,6 +1,7 @@
 import './styles/main.css';
 import { store } from './state/store.js';
 import { timerEngine } from './state/timerEngine.js';
+import { getStandaloneUrl } from './firebase.js';
 import { renderOverviewView, updateTimerVisualsInDOM } from './components/timer.js';
 import { renderSubjectsView } from './components/subjects.js';
 import { renderAnalyticsView } from './components/analytics.js';
@@ -61,7 +62,7 @@ function showToast(message) {
     el.style.opacity = '0';
     el.style.transition = 'opacity 250ms ease';
     setTimeout(() => el.remove(), 260);
-  }, 3200);
+  }, 3400);
 }
 
 function navigate(viewId) {
@@ -95,6 +96,38 @@ function renderApp() {
   const edital = store.getEditalProgress();
 
   document.documentElement.setAttribute('data-theme', state.theme || 'light');
+
+  const authTopbarHtml = state.user
+    ? `
+      <div style="display:inline-flex;align-items:center;gap:8px;">
+        <span class="tag tag-especifico" title="${escapeHtml(state.user.email)}">
+          ${state.syncing ? 'Sincronizando...' : `● ${escapeHtml(state.user.displayName.split(' ')[0])}`}
+        </span>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-sign-out">Sair</button>
+      </div>
+    `
+    : `
+      <button type="button" class="btn btn-primary btn-sm" id="btn-sign-in-top">
+        Entrar com Google
+      </button>
+    `;
+
+  const authFallbackBanner = state.authFallbackVisible
+    ? `
+      <div role="alert" class="banner-sample" style="background:var(--accent-amber-soft);border:1px solid var(--accent-amber);">
+        <div>
+          <strong>Conclua o login no navegador</strong>
+          <span>${escapeHtml(state.authErrorMessage)}</span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <a href="${escapeHtml(getStandaloneUrl())}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+            Abrir no Navegador para Entrar ↗
+          </a>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-dismiss-auth-fallback">Fechar</button>
+        </div>
+      </div>
+    `
+    : '';
 
   app.innerHTML = `
     <div class="app-shell">
@@ -134,6 +167,19 @@ function renderApp() {
               Orçamento 2027 aprovado · ${CONCURSO_OVERVIEW.vagasContabeis} vagas Contábeis · Inicial ${CONCURSO_OVERVIEW.remuneracaoInicial}
             </div>
           </div>
+          ${
+            state.user
+              ? `
+            <div style="font-size:12px;color:#cbd5e1;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${escapeHtml(state.user.email)}">
+              Conta: <strong>${escapeHtml(state.user.email)}</strong>
+            </div>
+          `
+              : `
+            <button type="button" class="btn btn-teal btn-sm" id="btn-sign-in-side" style="width:100%;">
+              Entrar com Google
+            </button>
+          `
+          }
           <div class="sidebar-actions">
             <button type="button" class="icon-action-btn" id="btn-theme-toggle">
               ${state.theme === 'dark' ? '☀ Tema Claro' : '☾ Tema Escuro'}
@@ -157,6 +203,7 @@ function renderApp() {
               title="Voltar ao cronômetro ativo"
             ></button>
             <span class="tag mono" title="Horas estudadas hoje">Hoje: ${formatMinutesToHours(store.getTodayMinutes())}</span>
+            ${authTopbarHtml}
             <button type="button" class="btn btn-secondary btn-sm" id="btn-topbar-theme" style="display:none;">
               ${state.theme === 'dark' ? '☀' : '☾'}
             </button>
@@ -192,6 +239,20 @@ function renderApp() {
   app.querySelector('#btn-topbar-theme')?.addEventListener('click', () => store.toggleTheme());
   app.querySelector('#topbar-live-pill')?.addEventListener('click', () => navigate('overview'));
 
+  const handleSignIn = async () => {
+    const user = await store.signIn();
+    if (user) {
+      showToast(`Bem-vindo, ${user.displayName || user.email}! Seus dados estão sincronizados.`);
+    }
+  };
+
+  app.querySelector('#btn-sign-in-top')?.addEventListener('click', handleSignIn);
+  app.querySelector('#btn-sign-in-side')?.addEventListener('click', handleSignIn);
+  app.querySelector('#btn-sign-out')?.addEventListener('click', async () => {
+    await store.signOut();
+    showToast('Você saiu da sua conta.');
+  });
+
   // Render active page
   const pageBody = document.getElementById('page-body');
   const ctx = { onNavigate: navigate, showToast };
@@ -199,6 +260,13 @@ function renderApp() {
   else if (activeView === 'subjects') renderSubjectsView(pageBody, ctx);
   else if (activeView === 'analytics') renderAnalyticsView(pageBody, ctx);
   else if (activeView === 'news') renderNewsView(pageBody, ctx);
+
+  if (authFallbackBanner) {
+    pageBody.insertAdjacentHTML('afterbegin', authFallbackBanner);
+    pageBody.querySelector('#btn-dismiss-auth-fallback')?.addEventListener('click', () => {
+      store.dismissAuthFallback();
+    });
+  }
 
   updateLiveHeaderPill(timerEngine.getSnapshot());
 }

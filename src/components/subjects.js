@@ -220,25 +220,35 @@ export function renderSubjectsView(container, { onNavigate, showToast }) {
 
   // Check / uncheck topic
   container.querySelectorAll('[data-topic-sub]').forEach((checkbox) => {
-    checkbox.addEventListener('change', () => {
-      store.toggleTopic(checkbox.dataset.topicSub, Number(checkbox.dataset.topicIdx));
+    checkbox.addEventListener('change', async () => {
+      try {
+        const ok = await store.toggleTopic(checkbox.dataset.topicSub, Number(checkbox.dataset.topicIdx));
+        if (!ok) checkbox.checked = !checkbox.checked;
+      } catch {
+        checkbox.checked = !checkbox.checked;
+        showToast('Erro ao atualizar tópico.');
+      }
     });
   });
 
   // Add topic form
   container.querySelectorAll('.add-topic-form').forEach((form) => {
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const input = form.querySelector('input');
       if (!input.value.trim()) return;
-      store.addTopicToSubject(form.dataset.addTopicSub, input.value);
-      showToast('Tópico adicionado ao edital verticalizado.');
+      try {
+        const ok = await store.addTopicToSubject(form.dataset.addTopicSub, input.value);
+        if (ok) showToast('Tópico adicionado ao edital verticalizado.');
+      } catch {
+        showToast('Erro ao adicionar tópico.');
+      }
     });
   });
 
   // Edit weekly goal
   container.querySelectorAll('[data-edit-goal]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const sub = store.getSubjectById(btn.dataset.editGoal);
       if (!sub) return;
       const val = window.prompt(`Meta semanal (horas) para ${sub.name}:`, String(sub.weeklyGoalHours));
@@ -248,21 +258,29 @@ export function renderSubjectsView(container, { onNavigate, showToast }) {
         showToast('Informe um número válido (mínimo 0,5h).');
         return;
       }
-      store.updateSubjectGoal(sub.id, parsed);
-      showToast('Meta semanal atualizada.');
+      try {
+        const ok = await store.updateSubjectGoal(sub.id, parsed);
+        if (ok) showToast('Meta semanal atualizada.');
+      } catch {
+        showToast('Erro ao atualizar meta.');
+      }
     });
   });
 
   // Delete subject
   container.querySelectorAll('[data-delete-subject]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const sub = store.getSubjectById(btn.dataset.deleteSubject);
       if (!sub) return;
       if (!window.confirm(`Remover a matéria "${sub.name}" da sua grade?`)) return;
-      if (store.deleteSubject(sub.id)) {
-        showToast('Matéria removida.');
-      } else {
-        showToast('Mantenha pelo menos uma matéria na grade.');
+      try {
+        if (await store.deleteSubject(sub.id)) {
+          showToast('Matéria removida.');
+        } else {
+          showToast('Mantenha pelo menos uma matéria na grade.');
+        }
+      } catch {
+        showToast('Erro ao remover matéria.');
       }
     });
   });
@@ -320,7 +338,7 @@ function openNewSubjectModal(showToast) {
   });
   backdrop.querySelector('#ns-cancel').addEventListener('click', close);
 
-  backdrop.querySelector('#new-subject-form').addEventListener('submit', (e) => {
+  backdrop.querySelector('#new-subject-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = backdrop.querySelector('#ns-name').value;
     const group = backdrop.querySelector('#ns-group').value;
@@ -331,8 +349,14 @@ function openNewSubjectModal(showToast) {
       .map((l) => l.trim())
       .filter(Boolean);
 
-    store.addSubject({ name, group, weeklyGoalHours, color, topics: rawTopics });
-    close();
-    showToast(`Disciplina "${name}" adicionada!`);
+    try {
+      const created = await store.addSubject({ name, group, weeklyGoalHours, color, topics: rawTopics });
+      if (created) {
+        close();
+        showToast(`Disciplina "${name}" adicionada!`);
+      }
+    } catch {
+      showToast('Erro ao criar disciplina.');
+    }
   });
 }
